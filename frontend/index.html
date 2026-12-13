@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeafCare | Plant Disease Checker</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #203c2b;
+      background: #f3f7f0;
+    }
+
+    header {
+      padding: 20px 8%;
+      background: white;
+      border-bottom: 1px solid #e4ebe1;
+      font-size: 21px;
+      font-weight: bold;
+    }
+
+    main {
+      width: min(900px, 92%);
+      margin: 55px auto;
+    }
+
+    .intro { margin-bottom: 28px; }
+
+    .intro small {
+      color: #548052;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+    h1 { margin: 12px 0; font-size: 38px; }
+    .intro p { color: #657467; line-height: 1.6; }
+
+    .card {
+      padding: 32px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 8px 28px #203c2b12;
+    }
+
+    .upload {
+      min-height: 260px;
+      padding: 28px;
+      border: 2px dashed #a8c69f;
+      border-radius: 16px;
+      background: #f9fbf7;
+      text-align: center;
+    }
+
+    .upload p { color: #718071; }
+
+    input[type="file"] {
+      display: block;
+      max-width: 100%;
+      margin: 20px auto;
+    }
+
+    img {
+      display: none;
+      max-width: 260px;
+      max-height: 220px;
+      margin: 18px auto;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    button {
+      padding: 13px 24px;
+      border: 0;
+      border-radius: 24px;
+      background: #3e7a4d;
+      color: white;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled { opacity: 0.6; cursor: wait; }
+
+    #message { margin-top: 18px; color: #657467; }
+
+    #result {
+      display: none;
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 14px;
+      background: #f0f6ec;
+    }
+
+    #prediction { font-size: 23px; font-weight: bold; }
+    footer { margin: 22px 0; color: #7b877c; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>🍃 LeafCare</header>
+
+  <main>
+    <section class="intro">
+      <small>SMARTER PLANT CARE</small>
+      <h1>Check a plant leaf</h1>
+      <p>Upload a clear leaf photo to get a plant disease prediction.</p>
+    </section>
+
+    <section class="card">
+      <div class="upload">
+        <h2>Choose a leaf image</h2>
+        <p>Use a JPG, PNG, or WebP image.</p>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp">
+        <img id="preview" alt="Selected leaf image preview">
+        <button id="analyzeButton" disabled>Analyze leaf</button>
+        <div id="message"></div>
+      </div>
+
+      <div id="result">
+        <div>Likely identification</div>
+        <p id="prediction"></p>
+        <div>Model confidence: <strong id="confidence"></strong></div>
+      </div>
+    </section>
+
+    <footer>
+      This is an AI estimate for learning purposes. Confirm uncertain results with a plant care expert.
+    </footer>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const preview = document.getElementById("preview");
+    const analyzeButton = document.getElementById("analyzeButton");
+    const message = document.getElementById("message");
+    const result = document.getElementById("result");
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      result.style.display = "none";
+      message.textContent = "";
+
+      if (!file) {
+        analyzeButton.disabled = true;
+        preview.style.display = "none";
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = "block";
+      analyzeButton.disabled = false;
+    });
+
+    analyzeButton.addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      analyzeButton.disabled = true;
+      message.textContent = "Analyzing image…";
+      result.style.display = "none";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/predict", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Prediction request failed.");
+        }
+
+        document.getElementById("prediction").textContent = data.prediction;
+        document.getElementById("confidence").textContent = data.confidence + "%";
+        result.style.display = "block";
+        message.textContent = "";
+      } catch (error) {
+        message.textContent = "Could not reach the API. Check that the backend is running.";
+      } finally {
+        analyzeButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
